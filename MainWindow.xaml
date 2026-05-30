@@ -1,0 +1,56 @@
+<Window x:Class="MetaScrub.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:MetaScrub">
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="48" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Immersive Bing Wallpaper Background -->
+        <Image x:Name="BackgroundImage" Grid.RowSpan="2" Stretch="UniformToFill" Opacity="0" />
+        <Grid x:Name="BackgroundOverlay" Grid.RowSpan="2" Background="{ThemeResource ApplicationPageBackgroundThemeBrush}" Opacity="1.0" />
+
+
+        <Grid x:Name="AppTitleBar" Grid.Row="0" Height="48" Padding="16,0">
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Spacing="12">
+                <PathIcon Data="M 12 2 C 6.48 2 2 6.48 2 12 C 2 17.52 6.48 22 12 22 C 17.52 22 22 17.52 22 12 C 22 6.48 17.52 2 12 2 Z M 12 5 C 15.87 5 19 8.13 19 12 C 19 13.89 18.25 15.6 17.04 16.86 L 15.63 15.44 C 16.48 14.54 17 13.33 17 12 C 17 9.24 14.76 7 12 7 C 9.24 7 7 9.24 7 12 C 7 13.33 7.52 14.54 8.37 15.44 L 6.96 16.86 C 5.75 15.6 5 13.89 5 12 C 5 8.13 8.13 5 12 5 Z M 12 9 C 13.66 9 15 10.34 15 12 C 15 12.82 14.67 13.56 14.13 14.1 L 12.71 12.69 C 12.89 12.52 13 12.27 13 12 C 13 11.45 12.55 11 12 11 C 11.73 11 11.48 11.11 11.31 11.29 L 9.9 9.87 C 10.44 9.33 11.18 9 12 9 Z" Foreground="{ThemeResource AccentFillColorDefaultBrush}" Width="16" Height="16" VerticalAlignment="Center" />
+                <TextBlock Text="MetaScrub" Style="{StaticResource CaptionTextBlockStyle}" FontWeight="SemiBold" VerticalAlignment="Center" />
+            </StackPanel>
+        </Grid>
+
+
+        <NavigationView x:Name="NavView" Grid.Row="1" IsBackButtonVisible="Collapsed" IsTitleBarAutoPaddingEnabled="False" IsSettingsVisible="True" Background="Transparent">
+
+            <NavigationView.MenuItems>
+                <NavigationViewItem Content="Home" Tag="home">
+                    <NavigationViewItem.Icon>
+                        <PathIcon Data="M 12 3 L 2 12 h 3 v 8 h 5 v -6 h 4 v 6 h 5 v -8 h 3 Z M 12 5.5 l 6 5.4 V 18 h -2 v -6 H 8 v 6 H 6 v -7.1 Z" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+
+                <NavigationViewItem Content="File Pickers" Tag="pickers">
+                    <NavigationViewItem.Icon>
+                        <PathIcon Data="M 20 6 h -8 l -2 -2 H 4 c -1.1 0 -1.99 .9 -1.99 2 L 2 18 c 0 1.1 .9 2 2 2 h 16 c 1.1 0 2 -.9 2 -2 V 8 c 0 -1.1 -.9 -2 -2 -2 Z M 20 18 H 4 V 8 h 16 v 10 Z" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+
+                <NavigationViewItem Content="Metadata" Tag="metadata">
+                    <NavigationViewItem.Icon>
+                        <PathIcon Data="M 21.41 11.58 l -9 -9 C 12.05 2.22 11.55 2 11 2 H 4 c -1.1 0 -2 .9 -2 2 v 7 c 0 .55 .22 1.05 .59 1.42 l 9 9 c .36 .36 .86 .58 1.41 .58 s 1.05 -.22 1.41 -.59 l 7 -7 c .37 -.36 .59 -.86 .59 -1.41 s -.23 -1.05 -.59 -1.42 Z M 13 20.01 L 4 11 V 4 h 7 v .01 l 9 9 l -7 7 Z M 6.5 8 C 5.67 8 5 7.33 5 6.5 S 5.67 5 6.5 5 S 8 5.67 8 6.5 S 7.33 8 6.5 8 Z" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+
+                <NavigationViewItem Content="About" Tag="about">
+                    <NavigationViewItem.Icon>
+                        <PathIcon Data="M 12 2 C 6.48 2 2 6.48 2 12 C 2 17.52 6.48 22 12 22 C 17.52 22 22 17.52 22 12 C 22 6.48 17.52 2 12 2 Z M 12 20 C 7.58 20 4 16.42 4 12 C 4 7.58 7.58 4 12 4 C 16.42 4 20 7.58 20 12 C 20 16.42 16.42 20 12 20 Z M 11 10 H 13 V 8 H 11 V 10 Z M 11 16 H 13 V 11 H 11 V 16 Z" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+            </NavigationView.MenuItems>
+
+            <Frame x:Name="ContentFrame" />
+        </NavigationView>
+    </Grid>
+</Window>

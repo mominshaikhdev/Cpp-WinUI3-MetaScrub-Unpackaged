@@ -1,0 +1,18 @@
+﻿namespace MetaScrub
+{
+    [Microsoft.UI.Xaml.Data.Bindable]
+    runtimeclass MetadataEntry
+    {
+        MetadataEntry();
+        String Category;
+        String Key;
+        String Value;
+        Boolean IsEditable;
+    }
+
+    [default_interface]
+    runtimeclass MetadataPage : Microsoft.UI.Xaml.Controls.Page
+    {
+        MetadataPage();
+    }
+}

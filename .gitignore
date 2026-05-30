@@ -1,0 +1,47 @@
+# Build outputs
+bin/
+obj/
+x64/
+x86/
+ARM64/
+
+# NuGet packages (restore with: nuget restore NavigationApp.sln)
+packages/
+
+# Visual Studio temp/user files
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+.vscode/settings.json
+
+# MIDLRT / CppWinRT generated headers
+*_h.h
+
+# XAML compiler generated files
+Generated Files/
+
+# Crash logs
+crash_log.txt
+
+# Debug dumps
+*.dmp
+*.stackdump
+TestResults/
+
+# OS noise
+Thumbs.db
+Desktop.ini
+.DS_Store
+ehthumbs.db
+
+# Compiled resources (regenerated)
+*.aps
+
+# PRI (regenerated at build)
+resources.pri
+priconfig.xml
+
+# Release zip (uploaded as GitHub release asset, not tracked)
+NavigationApp_Release.zip

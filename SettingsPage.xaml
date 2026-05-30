@@ -1,0 +1,76 @@
+<Page x:Class="MetaScrub.SettingsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:MetaScrub">
+
+    <ScrollViewer x:Name="PageScrollViewer" Padding="{ThemeResource PagePadding}">
+        <StackPanel x:Name="MainStackPanel" Spacing="{ThemeResource LayoutSpacing}" MaxWidth="800" HorizontalAlignment="Left">
+
+            <StackPanel Orientation="Horizontal" Spacing="16" Margin="0,0,0,8">
+                <PathIcon Data="M 19.14 12.94 c .04 -.3 .06 -.61 .06 -.94 c 0 -.32 -.02 -.64 -.07 -.94 l 2.03 -1.58 c .18 -.14 .23 -.41 .12 -.61 l -1.92 -3.32 c -.12 -.22 -.37 -.29 -.59 -.22 l -2.39 .96 c -.5 -.38 -1.03 -.7 -1.62 -.94 l -.36 -2.54 c -.04 -.24 -.24 -.41 -.48 -.41 h -3.84 c -.24 0 -.43 .17 -.47 .41 l -.36 2.54 c -.59 .24 -1.13 .57 -1.62 .94 l -2.39 -.96 c -.22 -.08 -.47 0 -.59 .22 L 2.74 8.87 c -.12 .21 -.08 .47 .12 .61 l 2.03 1.58 c -.05 .3 -.09 .63 -.09 .94 s .02 .64 .07 .94 l -2.03 1.58 c -.18 .14 -.23 .41 -.12 .61 l 1.92 3.32 c .12 .22 .37 .29 .59 .22 l 2.39 -.96 c .5 .38 1.03 .7 1.62 .94 l .36 2.54 c .05 .24 .24 .41 .48 .41 h 3.84 c .24 0 .44 -.17 .47 -.41 l .36 -2.54 c .59 -.24 1.13 -.56 1.62 -.94 l 2.39 .96 c .22 .08 .47 0 .59 -.22 l 1.92 -3.32 c .12 -.22 .07 -.47 -.12 -.61 l -2.01 -1.58 z M 12 15.6 c -1.98 0 -3.6 -1.62 -3.6 -3.6 s 1.62 -3.6 3.6 -3.6 s 3.6 1.62 3.6 3.6 s -1.62 3.6 -3.6 3.6 z" Foreground="{ThemeResource AccentFillColorDefaultBrush}" Width="28" Height="28" VerticalAlignment="Center" />
+                <TextBlock Text="Settings" Style="{StaticResource TitleTextBlockStyle}" VerticalAlignment="Center" />
+            </StackPanel>
+
+            <!-- ── Appearance -->
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <PathIcon Data="M 12 3 a 9 9 0 0 0 0 18 a 1.5 1.5 0 0 0 1.5 -1.5 a 1.5 1.5 0 0 0 -.44 -1.06 l -.63 -.62 a .51 .51 0 0 1 .37 -.87 h 1.7a 7.5 7.5 0 0 0 7.5 -7.5 C 22 6.04 17.51 3 12 3 Z M 6.5 12 c -.83 0 -1.5 -.67 -1.5 -1.5 S 5.67 9 6.5 9 S 8 9.67 8 10.5 S 7.33 12 6.5 12 Z M 9.5 8 C 8.67 8 8 7.33 8 6.5 S 8.67 5 9.5 5 S 11 5.67 11 6.5 S 10.33 8 9.5 8 Z M 14.5 8 c -.83 0 -1.5 -.67 -1.5 -1.5 S 13.67 5 14.5 5 S 16 5.67 16 6.5 S 15.33 8 14.5 8 Z m 3 4 c -.83 0 -1.5 -.67 -1.5 -1.5 S 16.67 9 17.5 9 S 19 9.67 19 10.5 S 18.33 12 17.5 12 Z" Foreground="{ThemeResource AccentFillColorDefaultBrush}" Width="16" Height="16" VerticalAlignment="Center" />
+                <TextBlock Text="Appearance" Style="{StaticResource SubtitleTextBlockStyle}" VerticalAlignment="Center" />
+            </StackPanel>
+
+            <Border x:Name="Card1" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="{ThemeResource CardPadding}">
+                <StackPanel Spacing="{ThemeResource ElementSpacing}">
+
+                    <!-- Theme selector -->
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,16,0">
+                            <TextBlock Text="App Theme" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                            <TextBlock Text="Select which app theme to display" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Style="{StaticResource CaptionTextBlockStyle}" />
+                        </StackPanel>
+                        <ComboBox x:Name="ThemeComboBox" Grid.Column="1" Width="180" VerticalAlignment="Center">
+                            <ComboBoxItem Content="Use system setting" IsSelected="True" />
+                            <ComboBoxItem Content="Light" />
+                            <ComboBoxItem Content="Dark" />
+                        </ComboBox>
+                    </Grid>
+
+                    <Border Height="1" Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
+
+                    <!-- Compact mode toggle -->
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,16,0">
+                            <TextBlock Text="Compact Mode" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                            <TextBlock Text="Reduce spacing and padding for a denser layout" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Style="{StaticResource CaptionTextBlockStyle}" />
+                        </StackPanel>
+                        <ToggleSwitch x:Name="CompactToggle" Grid.Column="1" VerticalAlignment="Center" />
+                    </Grid>
+
+                </StackPanel>
+            </Border>
+
+
+
+            <!-- About -->
+            <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,8,0,0">
+                <PathIcon Data="M 12 2 C 6.48 2 2 6.48 2 12 s 4.48 10 10 10 s 10 -4.48 10 -10 S 17.52 2 12 2 z m 1 15 h -2 v -6 h 2 v 6 z m 0 -8 h -2 V 7 h 2 v 2 z" Foreground="{ThemeResource AccentFillColorDefaultBrush}" Width="16" Height="16" VerticalAlignment="Center" />
+                <TextBlock Text="About this app" Style="{StaticResource SubtitleTextBlockStyle}" VerticalAlignment="Center" />
+            </StackPanel>
+
+            <Border x:Name="Card3" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="{ThemeResource CardPadding}">
+                <StackPanel Spacing="4">
+                    <TextBlock Text="MetaScrub" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                    <TextBlock Text="Version 1.0.0" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Style="{StaticResource CaptionTextBlockStyle}" />
+                    <TextBlock Text="© 2026 Momin Shaikh. Built with WinUI 3, C++ 20, Exiv2, and TagLib." Foreground="{ThemeResource TextFillColorTertiaryBrush}" Style="{StaticResource CaptionTextBlockStyle}" Margin="0,4,0,0" />
+                </StackPanel>
+            </Border>
+
+        </StackPanel>
+    </ScrollViewer>
+</Page>

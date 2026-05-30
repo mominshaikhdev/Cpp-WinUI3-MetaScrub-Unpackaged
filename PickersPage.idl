@@ -1,0 +1,33 @@
+namespace MetaScrub
+{
+    [Microsoft.UI.Xaml.Data.Bindable]
+    runtimeclass FileItem
+    {
+        FileItem();
+        String Name;
+        String Path;
+        String Size;
+        Windows.Storage.StorageFile FileObj;
+    }
+
+    [Microsoft.UI.Xaml.Data.Bindable]
+    runtimeclass ExplorerItem
+    {
+        ExplorerItem();
+        String Name;
+        String Path;
+        String SizeString;
+        String DateString;
+        String IconGlyph;
+        String IconData;
+        Microsoft.UI.Xaml.Media.Brush IconColor;
+        Boolean IsFolder;
+        Windows.Storage.IStorageItem ItemObj;
+    }
+
+    [default_interface]
+    runtimeclass PickersPage : Microsoft.UI.Xaml.Controls.Page
+    {
+        PickersPage();
+    }
+}
