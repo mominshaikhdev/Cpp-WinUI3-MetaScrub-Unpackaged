@@ -510,8 +510,14 @@ namespace winrt::MetaScrub::implementation
 
     winrt::fire_and_forget MetadataPage::OnRemoveScrubClickAsync()
     {
-        // Cache the DispatcherQueue on the UI thread before background thread switching
+        // Cache the DispatcherQueue and weak ref on the UI thread before background thread switching
         auto dispatcherQueue = this->DispatcherQueue();
+        auto weakThis = this->get_weak();
+
+        if (m_filesToScrub.empty())
+        {
+            co_return;
+        }
 
         // 1. Double confirm with ContentDialog
         ContentDialog dialog;
@@ -529,10 +535,14 @@ namespace winrt::MetaScrub::implementation
         }
 
         // 2. Perform scrub on a background thread
+        RemoveScrubButton().IsEnabled(false);
+        RemoveScrubButton().Content(box_value(L"Scrubbing..."));
+
         uint32_t successCount = 0;
         uint32_t failCount = 0;
 
         std::vector<std::wstring> filePaths;
+        filePaths.reserve(m_filesToScrub.size());
         for (const auto& f : m_filesToScrub)
         {
             filePaths.push_back(f.Path().c_str());
@@ -553,18 +563,40 @@ namespace winrt::MetaScrub::implementation
         }
 
         // 3. Update UI
-        dispatcherQueue.TryEnqueue([this, successCount, failCount, dispatcherQueue]() {
-            RemoveNoReportCard().Visibility(Visibility::Collapsed);
-            RemoveReportCard().Visibility(Visibility::Visible);
+        dispatcherQueue.TryEnqueue([weakThis, successCount, failCount, filePaths, dispatcherQueue]() {
+            auto strongThis = weakThis.get();
+            if (!strongThis) return;
 
-            RemoveSuccessCount().Text(winrt::to_hstring(successCount));
-            RemoveFailCount().Text(winrt::to_hstring(failCount));
+            strongThis->RemoveScrubButton().IsEnabled(!strongThis->m_filesToScrub.empty());
+            strongThis->RemoveScrubButton().Content(box_value(L"Scrub Metadata Now"));
+
+            strongThis->RemoveNoReportCard().Visibility(Visibility::Collapsed);
+            strongThis->RemoveReportCard().Visibility(Visibility::Visible);
+
+            strongThis->RemoveSuccessCount().Text(winrt::to_hstring(successCount));
+            strongThis->RemoveFailCount().Text(winrt::to_hstring(failCount));
+
+            // Refresh View/Edit tabs if their currently loaded file was scrubbed
+            for (size_t i = 0; i < filePaths.size() && i < strongThis->m_filesToScrub.size(); ++i)
+            {
+                if (!strongThis->m_viewLoadedPath.empty() && filePaths[i] == strongThis->m_viewLoadedPath)
+                {
+                    strongThis->LoadFileMetadataForView(strongThis->m_filesToScrub[i]);
+                }
+                if (!strongThis->m_editLoadedPath.empty() && filePaths[i] == strongThis->m_editLoadedPath)
+                {
+                    strongThis->LoadFileMetadataForEdit(strongThis->m_filesToScrub[i]);
+                }
+            }
 
             // Enqueue the animation to run in the next turn, ensuring layout has completed
-            dispatcherQueue.TryEnqueue([this]() {
+            dispatcherQueue.TryEnqueue([weakThis]() {
                 try
                 {
-                    AnimationHelper::AnimateEntrance(RemoveReportCard(), std::chrono::milliseconds(0), std::chrono::milliseconds(400));
+                    if (auto strong = weakThis.get())
+                    {
+                        AnimationHelper::AnimateEntrance(strong->RemoveReportCard(), std::chrono::milliseconds(0), std::chrono::milliseconds(400));
+                    }
                 }
                 catch (...) {}
             });

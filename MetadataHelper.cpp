@@ -21,6 +21,8 @@
 #include <taglib/fileref.h>
 #include <taglib/tag.h>
 #include <taglib/tstring.h>
+#include <taglib/tpropertymap.h>
+#include <taglib/mpegfile.h>
 
 // Conversions
 std::string wstring_to_utf8(const std::wstring& wstr)
@@ -168,6 +170,37 @@ bool MetadataHelper::WriteMetadata(const std::wstring& filePath, const std::vect
 // Strip All Metadata
 bool MetadataHelper::StripAllMetadata(const std::wstring& filePath)
 {
+    // Verify file exists and is writable before attempting any scrub
+    DWORD attrs = ::GetFileAttributesW(filePath.c_str());
+    if (attrs == INVALID_FILE_ATTRIBUTES || (attrs & FILE_ATTRIBUTE_DIRECTORY))
+    {
+        WriteLogDirect(L"[SCRUB] File not found or is a directory: " + filePath);
+        return false;
+    }
+
+    if (attrs & FILE_ATTRIBUTE_READONLY)
+    {
+        WriteLogDirect(L"[SCRUB] File is read-only: " + filePath);
+        return false;
+    }
+
+    HANDLE hTest = ::CreateFileW(
+        filePath.c_str(),
+        GENERIC_READ | GENERIC_WRITE,
+        FILE_SHARE_READ,
+        nullptr,
+        OPEN_EXISTING,
+        FILE_ATTRIBUTE_NORMAL,
+        nullptr);
+    if (hTest == INVALID_HANDLE_VALUE)
+    {
+        wchar_t buf[512];
+        swprintf_s(buf, L"[SCRUB] Cannot open file for writing (err=%lu): %s", ::GetLastError(), filePath.c_str());
+        WriteLogDirect(buf);
+        return false;
+    }
+    ::CloseHandle(hTest);
+
     bool success = true;
     std::wstring ext = std::filesystem::path(filePath).extension().wstring();
 
@@ -182,14 +215,20 @@ bool MetadataHelper::StripAllMetadata(const std::wstring& filePath)
             success &= StripAudioMetadata(filePath);
         }
 
-        // Strip OS property store
+        // Strip OS property store (non-fatal if file type has no writable Shell property handler)
         success &= StripShellProperties(filePath);
 
         // Strip NTFS alternate streams (Zone.Identifier etc.)
         success &= StripAlternateDataStreams(filePath);
     }
+    catch (const std::exception& ex)
+    {
+        WriteLogDirectA(std::string("[SCRUB] Exception in StripAllMetadata: ") + ex.what());
+        success = false;
+    }
     catch (...)
     {
+        WriteLogDirect(L"[SCRUB] Unknown exception in StripAllMetadata: " + filePath);
         success = false;
     }
 
@@ -298,16 +337,25 @@ bool MetadataHelper::StripImageMetadata(const std::wstring& path)
     {
         std::string narrowPath = wstring_to_utf8(path);
         Exiv2::Image::UniquePtr image = Exiv2::ImageFactory::open(narrowPath);
-        if (!image.get()) return false;
+        if (!image.get())
+        {
+            WriteLogDirect(L"[SCRUB] Exiv2 failed to open image: " + path);
+            return false;
+        }
 
-        image->clearExifData();
-        image->clearIptcData();
-        image->clearXmpData();
+        image->readMetadata();
+        image->clearMetadata();
         image->writeMetadata();
         return true;
     }
+    catch (const std::exception& ex)
+    {
+        WriteLogDirectA(std::string("[SCRUB] Exiv2 StripImageMetadata failed: ") + ex.what());
+        return false;
+    }
     catch (...)
     {
+        WriteLogDirect(L"[SCRUB] Exiv2 StripImageMetadata unknown error: " + path);
         return false;
     }
 }
@@ -382,9 +430,20 @@ bool MetadataHelper::StripAudioMetadata(const std::wstring& path)
     try
     {
         TagLib::FileRef f(path.c_str());
-        if (!f.isNull() && f.tag())
+        if (f.isNull() || !f.file())
         {
-            TagLib::Tag *tag = f.tag();
+            WriteLogDirect(L"[SCRUB] TagLib failed to open audio: " + path);
+            return false;
+        }
+
+        if (auto* mpegFile = dynamic_cast<TagLib::MPEG::File*>(f.file()))
+        {
+            return mpegFile->strip(TagLib::MPEG::File::AllTags);
+        }
+
+        f.file()->setProperties(TagLib::PropertyMap());
+        if (TagLib::Tag* tag = f.tag())
+        {
             tag->setTitle(TagLib::String());
             tag->setArtist(TagLib::String());
             tag->setAlbum(TagLib::String());
@@ -392,11 +451,20 @@ bool MetadataHelper::StripAudioMetadata(const std::wstring& path)
             tag->setGenre(TagLib::String());
             tag->setYear(0);
             tag->setTrack(0);
-            return f.save();
         }
+
+        return f.save();
     }
-    catch (...) {}
-    return false;
+    catch (const std::exception& ex)
+    {
+        WriteLogDirectA(std::string("[SCRUB] TagLib StripAudioMetadata failed: ") + ex.what());
+        return false;
+    }
+    catch (...)
+    {
+        WriteLogDirect(L"[SCRUB] TagLib StripAudioMetadata unknown error: " + path);
+        return false;
+    }
 }
 
 // Windows Property Store Properties
@@ -445,29 +513,100 @@ std::vector<MetadataHelper::TagEntry> MetadataHelper::ReadShellProperties(const 
 
 bool MetadataHelper::StripShellProperties(const std::wstring& path)
 {
+    // Ensure COM is initialized on background worker threads
+    HRESULT hrCom = ::CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+    bool shouldUninit = SUCCEEDED(hrCom);
+
     IPropertyStore* store = nullptr;
     HRESULT hr = SHGetPropertyStoreFromParsingName(path.c_str(), nullptr, GPS_READWRITE, IID_PPV_ARGS(&store));
-    if (SUCCEEDED(hr))
+    if (SUCCEEDED(hr) && store)
     {
-        auto clearProperty = [&](PROPERTYKEY key) {
+        IPropertyStoreCapabilities* caps = nullptr;
+        store->QueryInterface(IID_PPV_ARGS(&caps));
+
+        bool modified = false;
+        auto clearIfWritable = [&](const PROPERTYKEY& key) {
+            if (caps && caps->IsPropertyWritable(key) != S_OK)
+            {
+                return;
+            }
             PROPVARIANT propvar;
             PropVariantInit(&propvar); // VT_EMPTY
-            store->SetValue(key, propvar);
+            if (SUCCEEDED(store->SetValue(key, propvar)))
+            {
+                modified = true;
+            }
             PropVariantClear(&propvar);
         };
 
-        PROPERTYKEY keyTitle, keyAuthor, keyComment, keySubject, keyKeywords;
-        if (SUCCEEDED(PSGetPropertyKeyFromName(L"System.Title", &keyTitle))) clearProperty(keyTitle);
-        if (SUCCEEDED(PSGetPropertyKeyFromName(L"System.Author", &keyAuthor))) clearProperty(keyAuthor);
-        if (SUCCEEDED(PSGetPropertyKeyFromName(L"System.Comment", &keyComment))) clearProperty(keyComment);
-        if (SUCCEEDED(PSGetPropertyKeyFromName(L"System.Subject", &keySubject))) clearProperty(keySubject);
-        if (SUCCEEDED(PSGetPropertyKeyFromName(L"System.Keywords", &keyKeywords))) clearProperty(keyKeywords);
+        // 1. Clear all existing writable properties in the store
+        DWORD propCount = 0;
+        if (SUCCEEDED(store->GetCount(&propCount)))
+        {
+            std::vector<PROPERTYKEY> keys;
+            keys.reserve(propCount);
+            for (DWORD i = 0; i < propCount; ++i)
+            {
+                PROPERTYKEY key{};
+                if (SUCCEEDED(store->GetAt(i, &key)))
+                {
+                    keys.push_back(key);
+                }
+            }
+            for (const auto& key : keys)
+            {
+                clearIfWritable(key);
+            }
+        }
 
-        store->Commit();
+        // 2. Explicitly clear common privacy/document property keys
+        const wchar_t* knownProps[] = {
+            L"System.Title",
+            L"System.Author",
+            L"System.Comment",
+            L"System.Subject",
+            L"System.Keywords",
+            L"System.Category",
+            L"System.Company",
+            L"System.Copyright",
+            L"System.ApplicationName"
+        };
+        for (const wchar_t* propName : knownProps)
+        {
+            PROPERTYKEY key{};
+            if (SUCCEEDED(PSGetPropertyKeyFromName(propName, &key)))
+            {
+                clearIfWritable(key);
+            }
+        }
+
+        HRESULT hrCommit = S_OK;
+        if (modified)
+        {
+            hrCommit = store->Commit();
+        }
+
+        if (caps) caps->Release();
         store->Release();
+        if (shouldUninit) ::CoUninitialize();
+
+        if (FAILED(hrCommit) && (hrCommit == E_ACCESSDENIED || hrCommit == STG_E_ACCESSDENIED || hrCommit == HRESULT_FROM_WIN32(ERROR_SHARING_VIOLATION)))
+        {
+            wchar_t buf[512];
+            swprintf_s(buf, L"[SCRUB] Shell property Commit access denied (0x%08X): %s", static_cast<unsigned int>(hrCommit), path.c_str());
+            WriteLogDirect(buf);
+            return false;
+        }
         return true;
     }
-    return false;
+
+    if (shouldUninit) ::CoUninitialize();
+
+    // Most file types (.png, .webp, .txt, .pdf, .flac, .zip, etc.) do not have a writable
+    // Windows Shell property handler, so SHGetPropertyStoreFromParsingName(GPS_READWRITE)
+    // returns E_FAIL / E_NOTIMPL / STG_E_INVALIDFUNCTION. Since we already verified the file
+    // is writable on disk, treat the absence of a Shell property handler as non-fatal.
+    return true;
 }
 
 // Alternate Data Streams (ADS) Stripping

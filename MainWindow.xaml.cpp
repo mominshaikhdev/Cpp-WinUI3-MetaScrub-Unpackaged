@@ -376,7 +376,7 @@ namespace winrt::MetaScrub::implementation
         
         // 2. Fall back to loading from file if resource load wasn't successful
         wchar_t modulePath[MAX_PATH];
-        ::GetModuleFileName(NULL, modulePath, MAX_PATH);
+        ::GetModuleFileNameW(NULL, modulePath, MAX_PATH);
         std::wstring path(modulePath);
         std::wstring dir = path.substr(0, path.find_last_of(L"\\/"));
         std::wstring iconPath = dir + L"\\app.ico";
@@ -469,7 +469,7 @@ namespace winrt::MetaScrub::implementation
         try
         {
             wchar_t modulePath[MAX_PATH];
-            ::GetModuleFileName(NULL, modulePath, MAX_PATH);
+            ::GetModuleFileNameW(NULL, modulePath, MAX_PATH);
             std::wstring path(modulePath);
             std::wstring dir = path.substr(0, path.find_last_of(L"\\/"));
             std::wstring wpPath = dir + L"\\bing_wallpaper.jpg";
@@ -526,7 +526,7 @@ namespace winrt::MetaScrub::implementation
                             std::wstring wUrlPart(urlPart.begin(), urlPart.end());
 
                             wchar_t modulePath[MAX_PATH];
-                            ::GetModuleFileName(NULL, modulePath, MAX_PATH);
+                            ::GetModuleFileNameW(NULL, modulePath, MAX_PATH);
                             std::wstring path(modulePath);
                             std::wstring dir = path.substr(0, path.find_last_of(L"\\/"));
                             std::wstring destPath = dir + L"\\bing_wallpaper.jpg";
